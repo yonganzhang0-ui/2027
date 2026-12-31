@@ -201,7 +201,7 @@
     /* Pure Minimalist Centerpiece Typography */
     .hero-centerpiece {
       position: fixed;
-      top: calc(var(--safe-top) + 46px);
+      top: calc(var(--safe-top) + 22px);
       left: 50%;
       transform: translateX(-50%);
       z-index: 3;
@@ -803,7 +803,7 @@
       <div class="envelope-flap-lines"></div>
       <button class="envelope-close-x" id="closeEnvelopeX" type="button" aria-label="暂时收起">✕</button>
       <div class="envelope-tag">✦ NEW YEAR TIME CAPSULE · 2027 ✦</div>
-      <h2 class="envelope-to">致最爱的宝贝 · 亲启</h2>
+      <h2 class="envelope-to">致一霏美女 · 亲启</h2>
 
       <button class="wax-seal-btn locked" id="waxSealBtn" type="button" aria-label="火漆印章">
         <span id="waxSealIcon">🔒</span>
@@ -825,7 +825,7 @@
       <div class="letter-paper-header">
         <button class="envelope-close-x" id="closeLetterPaperX" type="button" aria-label="收好信笺">✕</button>
         <div class="letter-paper-kicker">✦ 2027.01.01 · 跨年零点专属情书 ✦</div>
-        <div class="letter-paper-title">写给最爱的宝贝</div>
+        <div class="letter-paper-title">致一霏美女</div>
       </div>
       <div class="letter-body-scroll" id="letterBodyScroll">
         <div id="letterParagraphs"></div>
@@ -904,7 +904,8 @@
       const rawCity = (urlParams.get('city') || 'jinan').trim().toLowerCase();
       let currentCityId = CITY_SCENES[rawCity] ? rawCity : 'jinan';
       const isAuthorLetterPreview = urlParams.get('preview_letter') === '1';
-      const initialTo = (urlParams.get('to') || '').trim().slice(0, 16);
+      const rawTo = (urlParams.get('to') || '').trim().slice(0, 16);
+      const initialTo = rawTo === '宝贝' || rawTo === '最爱的宝贝' || rawTo === '最亲爱的宝贝' ? '一霏美女' : rawTo;
       const initialWish = (urlParams.get('wish') || '').trim().slice(0, 12);
 
       const heroCenterpiece = document.getElementById('heroCenterpiece');
@@ -1096,14 +1097,19 @@
 
       const textBufferCanvas = document.createElement('canvas');
       const textBufferCtx = textBufferCanvas.getContext('2d', { willReadFrequently: true });
+      const glyphCache = new Map();
 
       function sampleTextPoints(text) {
         const clean = (text || '2027新年快乐').trim().slice(0, 12);
+        const cacheKey = `${clean}_${isMobile ? 'm' : 'd'}_${width}`;
+        if (glyphCache.has(cacheKey)) return glyphCache.get(cacheKey);
+
         const yearMatch = clean.match(/^(20\d{2})\s*(.+)$/);
         const isTwoLine = Boolean(yearMatch && yearMatch[2]);
+        const isShortTwo = !isTwoLine && clean.length <= 2;
 
-        const bufW = 540;
-        const bufH = isTwoLine ? 250 : 180;
+        const bufW = isShortTwo ? 280 : 520;
+        const bufH = isTwoLine ? 240 : 160;
         textBufferCanvas.width = bufW;
         textBufferCanvas.height = bufH;
         textBufferCtx.clearRect(0, 0, bufW, bufH);
@@ -1114,14 +1120,14 @@
         if (isTwoLine) {
           const topLine = yearMatch[1];
           const botLine = yearMatch[2].trim();
-          const botSize = Math.min(90, Math.floor((bufW * 0.85) / Math.max(botLine.length, 2.2)));
-          const topSize = Math.min(82, Math.round(botSize * 0.92));
+          const botSize = Math.min(88, Math.floor((bufW * 0.85) / Math.max(botLine.length, 2.2)));
+          const topSize = Math.min(80, Math.round(botSize * 0.92));
           textBufferCtx.font = `900 ${topSize}px "Georgia", "PingFang SC", sans-serif`;
           textBufferCtx.fillText(topLine, bufW / 2, bufH * 0.30);
           textBufferCtx.font = `900 ${botSize}px "PingFang SC", "Microsoft YaHei", sans-serif`;
           textBufferCtx.fillText(botLine, bufW / 2, bufH * 0.72);
         } else {
-          const fontSize = Math.min(108, Math.floor((bufW * 0.85) / Math.max(clean.length, 1.8)));
+          const fontSize = Math.min(104, Math.floor((bufW * 0.84) / Math.max(clean.length, 1.6)));
           textBufferCtx.font = `900 ${fontSize}px "PingFang SC", "Microsoft YaHei", sans-serif`;
           textBufferCtx.fillText(clean, bufW / 2, bufH / 2);
         }
@@ -1148,17 +1154,30 @@
         const textH = Math.max(1, maxY - minY);
         const cx = (minX + maxX) * 0.5;
         const cy = (minY + maxY) * 0.5;
-        const maxW = Math.min(width * 0.84, 520);
-        const maxH = isTwoLine ? Math.min(height * 0.25, 195) : Math.min(height * 0.20, 155);
-        const scale = Math.min(maxW / textW, maxH / textH, isMobile ? 1.05 : 1.32);
 
-        const maxPts = isTwoLine ? (isMobile ? 280 : 420) : (isMobile ? 210 : 320);
+        let maxW, maxH, maxPts;
+        if (isTwoLine) {
+          maxW = Math.min(width * 0.76, 440);
+          maxH = Math.min(height * 0.21, 170);
+          maxPts = isMobile ? 240 : 360;
+        } else if (isShortTwo) {
+          maxW = isMobile ? Math.min(134, width * 0.34) : 185;
+          maxH = isMobile ? 64 : 84;
+          maxPts = isMobile ? 105 : 155;
+        } else {
+          maxW = isMobile ? Math.min(252, width * 0.65) : 350;
+          maxH = isMobile ? 64 : 84;
+          maxPts = isMobile ? 170 : 245;
+        }
+
+        const scale = Math.min(maxW / textW, maxH / textH, isMobile ? 1.02 : 1.28);
         const step = rawPoints.length > maxPts ? rawPoints.length / maxPts : 1;
         const out = [];
         for (let i = 0; i < rawPoints.length; i += step) {
           const pt = rawPoints[i | 0];
           out.push({ dx: (pt.x - cx) * scale, dy: (pt.y - cy) * scale });
         }
+        glyphCache.set(cacheKey, out);
         return out;
       }
 
@@ -1267,11 +1286,91 @@
       const particles = [];
       const flashes = [];
 
-      let autoTextIdx = 0;
+      // Abundant 2-Char & 4-Char Auspicious New Year Blessings & Idioms
+      const COUPLET_PAIRS = [
+        ['平安', '喜乐'],
+        ['大吉', '大利'],
+        ['吉祥', '如意'],
+        ['顺遂', '安康'],
+        ['暴富', '暴美'],
+        ['招财', '进宝'],
+        ['好运', '连连'],
+        ['幸福', '美满'],
+        ['花开', '富贵'],
+        ['心想', '事成'],
+        ['福气', '满满'],
+        ['开心', '发财'],
+        ['前程', '似锦'],
+        ['岁岁', '年年']
+      ];
+
+      const IDIOM_POOL = [
+        '新年快乐', '万事如意', '心想事成', '平安喜乐', '大吉大利', '万事胜意',
+        '财源广进', '吉星高照', '一帆风顺', '步步高升', '花开富贵', '前程似锦',
+        '岁岁平安', '恭喜发财', '皆得所愿', '好运连连', '福星高照', '笑口常开',
+        '阖家欢乐', '百事从欢', '万事顺遂', '福气满满', '岁岁年年', '欢愉且胜'
+      ];
+
+      const SHORT_WORDS = [
+        '大吉', '暴富', '平安', '喜乐', '如意', '顺遂', '安康', '好运',
+        '发财', '美满', '幸福', '团圆', '长乐', '锦鲤', '暴美', '胜意'
+      ];
+
+      const BLESSING_HUES = [43, 346, 22, 324, 186, 45, 160, 14];
+      let idiomCursor = 0;
+      let coupletCursor = 0;
+      let shortCursor = 0;
+      let idiomSlotCursor = 0;
+
+      function nextBlessingHue() {
+        return BLESSING_HUES[(Math.random() * BLESSING_HUES.length) | 0];
+      }
+
       function getAutoTextWord() {
-        const cw = CITY_SCENES[currentCityId].skyWord;
-        const pool = ['2027新年快乐', cw, '2027新年快乐', '岁岁年年', '万事胜意'];
-        return pool[autoTextIdx++ % pool.length];
+        const r = Math.random();
+        if (r < 0.14) return CITY_SCENES[currentCityId].skyWord;
+        if (r < 0.24) return '2027新年快乐';
+        return IDIOM_POOL[(idiomCursor++) % IDIOM_POOL.length];
+      }
+
+      function launchBlessingSalvo(flightDur = 0.52) {
+        const modeRoll = Math.random();
+        if (modeRoll < 0.42) {
+          // Twin Left + Right 2-Character Couplet Firework Pair (e.g. 平安 + 喜乐, 暴富 + 暴美!)
+          const pair = COUPLET_PAIRS[(coupletCursor++) % COUPLET_PAIRS.length];
+          const hLeft = nextBlessingHue();
+          const hRight = BLESSING_HUES[(BLESSING_HUES.indexOf(hLeft) + 3) % BLESSING_HUES.length];
+          launchRocket(width * 0.27, height * (0.24 + Math.random() * 0.08), {
+            type: 'text', text: pair[0], hue: hLeft, scale: 1.08, duration: flightDur
+          });
+          launchRocket(width * 0.73, height * (0.24 + Math.random() * 0.08), {
+            type: 'text', text: pair[1], hue: hRight, scale: 1.08, duration: flightDur + 0.04
+          });
+        } else if (modeRoll < 0.86) {
+          // Vivid 4-Character Idiom Firework placed across rotating non-overlapping sky slots
+          const slots = [
+            [0.50, 0.24],
+            [0.39, 0.32],
+            [0.61, 0.28],
+            [0.50, 0.34]
+          ];
+          const [sx, sy] = slots[(idiomSlotCursor++) % slots.length];
+          const word = getAutoTextWord();
+          launchRocket(width * sx, height * sy, {
+            type: 'text', text: word, hue: nextBlessingHue(), scale: 1.16, duration: flightDur
+          });
+        } else {
+          // Triple Staggered 2-Char Blessing Bouquet (Left + Center + Right!)
+          const xs = [0.23, 0.50, 0.77];
+          const ys = [0.30, 0.22, 0.31];
+          for (let k = 0; k < 3; k++) {
+            const w = SHORT_WORDS[(shortCursor++) % SHORT_WORDS.length];
+            launchRocket(width * xs[k], height * ys[k], {
+              type: 'text', text: w, hue: BLESSING_HUES[(shortCursor + k * 2) % BLESSING_HUES.length],
+              scale: 1.02, duration: flightDur + k * 0.06
+            });
+          }
+        }
       }
 
       function pickPalette() {
@@ -1291,9 +1390,8 @@
       }
 
       function pushParticle(p) {
-        const maxP = isMobile ? 920 : 1750;
+        const maxP = isMobile ? 1750 : 3200;
         if (particles.length >= maxP) {
-          // O(1) overwrite random older slot instead of O(N) shift()
           particles[(Math.random() * (maxP >> 1)) | 0] = p;
         } else {
           particles.push(p);
@@ -1495,18 +1593,32 @@
       }
 
       function spawnTextConstellation(cx, cy, word, accentHue = 44) {
-        const safeX = Math.max(width * 0.25, Math.min(width * 0.75, cx));
-        const safeY = Math.max(height * 0.19, Math.min(height * 0.34, cy));
+        const isShort = word.length <= 2;
+        const padX = isShort ? width * 0.17 : width * 0.27;
+        const safeX = Math.max(padX, Math.min(width - padX, cx));
+        const safeY = Math.max(height * 0.20, Math.min(height * 0.37, cy));
         const pts = sampleTextPoints(word);
 
-        heroCenterpiece.classList.add('dimmed');
-        clearTimeout(spawnTextConstellation._t);
-        spawnTextConstellation._t = setTimeout(() => {
-          heroCenterpiece.classList.remove('dimmed');
-        }, 2300);
+        // Sparkling floral halo ring around the blessing idiom
+        const haloC = isMobile ? 16 : 24;
+        for (let h = 0; h < haloC; h++) {
+          const ang = (h / haloC) * Math.PI * 2;
+          const spd = (isShort ? 115 : 155) + Math.random() * 45;
+          pushParticle({
+            x: safeX, y: safeY, midX: safeX, midY: safeY, tailX: safeX, tailY: safeY,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd * 0.62,
+            drag: 0.945, gravity: 68,
+            hue: h % 2 === 0 ? accentHue : 43,
+            alpha: 0.95, age: 0, life: 1.05 + Math.random() * 0.3,
+            size: 2.1, strobe: true
+          });
+        }
 
         for (let i = 0; i < pts.length; i++) {
           const pt = pts[i];
+          // Rich two-tone jewel + gold shimmer across characters
+          const starHue = i % 3 === 0 ? 43 : accentHue;
           pushParticle({
             isGlyph: true,
             startX: safeX,
@@ -1515,14 +1627,14 @@
             y: safeY,
             tx: safeX + pt.dx,
             ty: safeY + pt.dy,
-            vx: (Math.random() - 0.5) * 16,
-            vy: 14 + Math.random() * 20,
-            hue: i % 6 === 0 ? accentHue : 43,
+            vx: (Math.random() - 0.5) * 18,
+            vy: 14 + Math.random() * 22,
+            hue: starHue,
             alpha: 1,
             age: 0,
-            holdUntil: 1.7 + Math.random() * 0.25,
-            life: 2.4 + Math.random() * 0.3,
-            size: isMobile ? 2.2 : 2.5,
+            holdUntil: 1.55 + Math.random() * 0.25,
+            life: 2.25 + Math.random() * 0.3,
+            size: isMobile ? 2.25 : 2.55,
             strobe: true
           });
         }
@@ -1559,8 +1671,16 @@
         }, 260);
 
         if (fireSalvo) {
-          launchRocket(width * 0.22, height * 0.28, { type: 'brocade', scale: 1.08 });
-          launchRocket(width * 0.78, height * 0.28, { type: 'rainbow', scale: 1.08 });
+          launchCometFan(isMobile ? 5 : 6, 0.48);
+          launchRocket(width * 0.20, height * 0.29, { type: 'brocade', scale: 1.1 });
+          launchRocket(width * 0.80, height * 0.29, { type: 'rainbow', scale: 1.1 });
+          launchRocket(width * 0.50, height * 0.25, {
+            type: 'text',
+            text: CITY_SCENES[cityId].skyWord,
+            hue: nextBlessingHue(),
+            scale: 1.15,
+            duration: 0.52
+          });
         }
       }
 
@@ -1827,71 +1947,62 @@
             return;
           }
           const ty = Math.min(p.y, height * 0.42);
-          launchRocket(p.x, ty, { scale: 1.12, duration: 0.48 });
-          const off = (Math.random() < 0.5 ? -1 : 1) * width * 0.14;
-          launchRocket(Math.max(40, Math.min(width - 40, p.x + off)), Math.max(height * 0.16, ty - 24), {
-            scale: 1.0,
-            duration: 0.54
+          launchRocket(p.x, ty, { scale: 1.14, duration: 0.46 });
+          const off = (Math.random() < 0.5 ? -1 : 1) * width * 0.16;
+          launchRocket(Math.max(40, Math.min(width - 40, p.x + off)), Math.max(height * 0.17, ty - 22), {
+            scale: 1.05,
+            duration: 0.52
           });
+          if (Math.random() < 0.55) {
+            const w = Math.random() < 0.5
+              ? SHORT_WORDS[(shortCursor++) % SHORT_WORDS.length]
+              : IDIOM_POOL[(idiomCursor++) % IDIOM_POOL.length];
+            launchRocket(p.x, Math.max(height * 0.21, ty - 18), {
+              type: 'text', text: w, hue: nextBlessingHue(), duration: 0.50
+            });
+          }
         }
       }
       canvas.addEventListener('pointerup', onPointerUp);
       canvas.addEventListener('pointercancel', onPointerUp);
 
       /* =========================================================
-       * 7. BEAT-SYNCHRONIZED FIREWORK DIRECTOR & 60FPS MAIN LOOP
+       * 7. DENSE BEAT-SYNCHRONIZED + ABUNDANT BLESSING DIRECTOR
        * ========================================================= */
       const ROCKET_LOOKAHEAD = 0.52;
-      let fallbackTimer = 0;
-      let beatCountSinceText = 0;
+      let subBeatTimer = 0.35;
+      let blessingCooldown = 1.1;
+
+      function fireFloralBarrage(count, scaleBase, flightDur) {
+        for (let i = 0; i < count; i++) {
+          const zone = count >= 3
+            ? (0.12 + (i / (count - 1)) * 0.76)
+            : (0.20 + i * 0.52);
+          const tx = width * Math.max(0.10, Math.min(0.90, zone + (Math.random() - 0.5) * 0.14));
+          const ty = height * (0.16 + Math.random() * 0.25);
+          launchRocket(tx, ty, {
+            scale: scaleBase + Math.random() * 0.18,
+            duration: flightDur + i * 0.03
+          });
+        }
+      }
 
       function fireBeatSynchronizedSalvo(intensity, flightDur) {
-        beatCountSinceText++;
-        // Every 16 musical beats, launch a 2027新年快乐 / City skywriting shell right on the beat!
-        if (beatCountSinceText >= 16 && intensity >= 0.45) {
-          beatCountSinceText = 0;
-          launchRocket(width * 0.20, height * 0.30, { type: 'brocade', scale: 1.05, duration: flightDur });
-          launchRocket(width * 0.80, height * 0.30, { type: 'rainbow', scale: 1.05, duration: flightDur });
-          launchRocket(width * 0.50, height * 0.25, {
-            type: 'text',
-            text: getAutoTextWord(),
-            scale: 1.2,
-            duration: flightDur
-          });
-          return;
+        if (intensity >= 0.80) {
+          // Chorus Climax Downbeat: Sweeping Comet Fan + 4 Grand Aerial Shells!
+          launchCometFan(isMobile ? 5 : 7, flightDur);
+          fireFloralBarrage(isMobile ? 3 : 4, 1.12, flightDur);
+        } else if (intensity >= 0.50) {
+          // Medium-Strong Beat: 3 Synchronized Shells across sky
+          fireFloralBarrage(3, 1.02, flightDur);
+        } else {
+          // Gentle Beat: 2 Synchronized Shells
+          fireFloralBarrage(2, 0.96, flightDur);
         }
 
-        if (intensity >= 0.82) {
-          // Chorus Climax Downbeat: Sweeping Comet Fan + 3 Grand Aerial Shells!
-          launchCometFan(isMobile ? 5 : 6, flightDur);
-          launchRocket(width * (0.16 + Math.random() * 0.14), height * (0.18 + Math.random() * 0.14), {
-            type: 'brocade', scale: 1.16, duration: flightDur
-          });
-          launchRocket(width * (0.44 + Math.random() * 0.12), height * (0.15 + Math.random() * 0.12), {
-            type: Math.random() < 0.5 ? 'heart' : 'rainbow', scale: 1.18, duration: flightDur
-          });
-          launchRocket(width * (0.70 + Math.random() * 0.14), height * (0.18 + Math.random() * 0.14), {
-            type: 'peony', scale: 1.15, duration: flightDur
-          });
-        } else if (intensity >= 0.52) {
-          // Strong Musical Accent: Twin/Triple Synchronized Salvo
-          const count = intensity >= 0.68 ? 3 : 2;
-          for (let i = 0; i < count; i++) {
-            const zone = count === 3 ? (0.16 + i * 0.32) : (0.22 + i * 0.48);
-            launchRocket(
-              width * (zone + (Math.random() - 0.5) * 0.12),
-              height * (0.17 + Math.random() * 0.22),
-              { scale: 1.02 + intensity * 0.18, duration: flightDur }
-            );
-          }
-        } else {
-          // Gentle Verse / Chime Beat: 1-2 Graceful Shells
-          const tx = width * (0.18 + Math.random() * 0.64);
-          const ty = height * (0.18 + Math.random() * 0.22);
-          launchRocket(tx, ty, { scale: 0.98, duration: flightDur });
-          if (Math.random() < 0.45) {
-            launchRocket(width - tx, ty + (Math.random() - 0.5) * 35, { scale: 0.92, duration: flightDur + 0.05 });
-          }
+        if (blessingCooldown <= 0) {
+          blessingCooldown = 1.95 + Math.random() * 0.65;
+          launchBlessingSalvo(flightDur);
         }
       }
 
@@ -1913,40 +2024,55 @@
         }
         update3DCarousel(dt, timeSec);
 
-        // 2. Real-Time Music Beat Synchronization (0.52s lookahead so explosions hit exact beats!)
+        // 2. Real-Time Music Beat Sync + Continuous 72-BPM Sub-Beat Barrage + Abundant Blessing Idioms!
+        blessingCooldown -= dt;
+        subBeatTimer -= dt;
+        const particleBudget = isMobile ? 1520 : 2800;
+
         const musicPlaying = bgmEnabled && !bgmAudio.paused && bgmAudio.readyState >= 2;
         if (musicPlaying) {
           const curT = bgmAudio.currentTime;
-          // Handle song loop wrap-around cleanly
           if (curT < lastAudioTime - 1.0) {
             beatIdx = 0;
           }
           lastAudioTime = curT;
 
           const lookaheadT = curT + ROCKET_LOOKAHEAD;
+          let firedOnBeat = false;
           while (beatIdx < CHUANQI_BEATS.length && CHUANQI_BEATS[beatIdx][0] <= lookaheadT) {
             const [bt, energy] = CHUANQI_BEATS[beatIdx];
             beatIdx++;
-            if (bt >= curT - 0.08 && particles.length < (isMobile ? 760 : 1450)) {
+            if (bt >= curT - 0.08 && particles.length < particleBudget) {
               const flight = Math.max(0.26, Math.min(0.60, bt - curT));
               fireBeatSynchronizedSalvo(energy, flight);
+              firedOnBeat = true;
+              subBeatTimer = 0.42; // Reset 8th-note sub-beat grid
             }
           }
-          // Gentle bridge fill during quiet 3-second vocal rests so sky never goes empty
-          fallbackTimer -= dt;
-          if (fallbackTimer <= 0) {
-            fallbackTimer = 1.65;
-            if (rockets.length === 0 && particles.length < 160) {
-              launchRocket(width * (0.25 + Math.random() * 0.5), height * 0.24, { scale: 0.96, duration: 0.52 });
+
+          // Continuous 72-BPM eighth-note sub-beat fill so sky stays packed with fireworks & blessings even during vocal sustains!
+          if (!firedOnBeat && subBeatTimer <= 0) {
+            subBeatTimer = 0.42;
+            if (particles.length < particleBudget) {
+              if (Math.random() < 0.20) launchCometFan(5, 0.48);
+              fireFloralBarrage(2, 0.98, 0.50);
+              if (blessingCooldown <= 0) {
+                blessingCooldown = 1.95 + Math.random() * 0.65;
+                launchBlessingSalvo(0.50);
+              }
             }
           }
         } else {
-          // Smooth 72 BPM pulse before music unlocks (or during first 3s intro swell)
-          fallbackTimer -= dt;
-          if (fallbackTimer <= 0) {
-            fallbackTimer = 0.83; // Exact 72 BPM tempo of 《传奇》!
-            if (particles.length < (isMobile ? 720 : 1400)) {
-              fireBeatSynchronizedSalvo(0.56, 0.52);
+          // Dense 72-BPM sub-beat barrage before music unlocks (or during first 3s intro swell)
+          if (subBeatTimer <= 0) {
+            subBeatTimer = 0.42;
+            if (particles.length < particleBudget) {
+              if (Math.random() < 0.22) launchCometFan(5, 0.48);
+              fireFloralBarrage(isMobile ? 2 : 3, 1.02, 0.50);
+              if (blessingCooldown <= 0) {
+                blessingCooldown = 1.95 + Math.random() * 0.65;
+                launchBlessingSalvo(0.50);
+              }
             }
           }
         }
@@ -2100,19 +2226,28 @@
         ctx.globalCompositeOperation = 'source-over';
       }
 
-      // Opening greeting burst right on load!
+      // Grand Opening Burst with 2027新年快乐 + Twin 2-Char Blessing Couplets + Floral Shells!
       function runOpeningBurst() {
-        launchCometFan(5, 0.46);
-        launchRocket(width * 0.20, height * 0.28, { type: 'brocade', scale: 1.12, duration: 0.50 });
-        launchRocket(width * 0.80, height * 0.28, { type: 'rainbow', scale: 1.12, duration: 0.50 });
+        launchCometFan(6, 0.44);
+        launchRocket(width * 0.16, height * 0.30, { type: 'brocade', scale: 1.14, duration: 0.48 });
+        launchRocket(width * 0.50, height * 0.20, { type: 'peony', scale: 1.12, duration: 0.46 });
+        launchRocket(width * 0.84, height * 0.30, { type: 'rainbow', scale: 1.14, duration: 0.48 });
         setTimeout(() => {
-          launchRocket(width * 0.50, height * 0.24, {
+          launchRocket(width * 0.27, height * 0.26, { type: 'text', text: '平安', hue: 43, duration: 0.50 });
+          launchRocket(width * 0.73, height * 0.26, { type: 'text', text: '喜乐', hue: 346, duration: 0.50 });
+          launchRocket(width * 0.50, height * 0.34, { type: 'heart', scale: 1.12, duration: 0.52 });
+        }, 380);
+        setTimeout(() => {
+          launchRocket(width * 0.20, height * 0.24, { type: 'saturn', scale: 1.08, duration: 0.50 });
+          launchRocket(width * 0.80, height * 0.24, { type: 'brocade', scale: 1.08, duration: 0.50 });
+          launchRocket(width * 0.50, height * 0.27, {
             type: 'text',
-            text: initialWish || '2027新年快乐',
-            scale: 1.25,
+            text: initialWish || '万事如意',
+            hue: 44,
+            scale: 1.18,
             duration: 0.52
           });
-        }, 480);
+        }, 1250);
       }
 
       heroSubtitle.textContent = getActiveBlessings()[0];
